@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { initASR, feedAudio, stopRecognition } = require('./lib/asr');
 const { loadLexicon, analyzeText } = require('./lib/lexicon');
-const { sendFeedback, sendReport } = require('./lib/ai-feedback');
+const { sendFeedback, sendSessionSummary, sendReport } = require('./lib/ai-feedback');
 
 let mainWindow;
 let settingsWindow;
@@ -160,6 +160,22 @@ ipcMain.handle('save-settings', (event, settings) => {
   return { success: true };
 });
 
+// 查询本机 Ollama 已安装模型（用于设置页标注「已安装/未安装」）
+ipcMain.handle('list-ollama-models', async (event, ollamaUrl) => {
+  const base = (ollamaUrl || 'http://localhost:11434').replace(/\/$/, '');
+  try {
+    const response = await fetch(`${base}/api/tags`);
+    if (!response.ok) {
+      return { success: false, models: [], error: `Ollama 响应 ${response.status}` };
+    }
+    const data = await response.json();
+    const models = (data.models || []).map((m) => m.name).filter(Boolean);
+    return { success: true, models };
+  } catch (error) {
+    return { success: false, models: [], error: error.message || '无法连接 Ollama' };
+  }
+});
+
 ipcMain.handle('open-settings', () => {
   createSettingsWindow();
 });
@@ -195,10 +211,10 @@ ipcMain.handle('init-asr', async () => {
 });
 
 // 接收渲染进程发来的音频数据
-ipcMain.handle('feed-audio', (event, samplesArray) => {
+ipcMain.handle('feed-audio', (event, { samples: samplesArray, sampleRate }) => {
   if (!asrReady) return null;
   const samples = new Float32Array(samplesArray);
-  const result = feedAudio(samples);
+  const result = feedAudio(samples, sampleRate || 16000);
   return result; // { text, isFinal } or null
 });
 
@@ -230,12 +246,28 @@ ipcMain.handle('save-file', async (event, content, filename) => {
 });
 
 // AI反馈（传入customPrompt）
-ipcMain.handle('get-realtime-feedback', async (event, text) => {
+ipcMain.handle('get-realtime-feedback', async (event, payload) => {
   const settings = loadSettings();
   const customPrompt = loadCustomPrompt();
+  // 兼容旧调用：直接传 string
+  const text = typeof payload === 'string' ? payload : (payload?.text || '');
+  const context = typeof payload === 'string' ? null : (payload?.context || null);
   try {
-    const feedback = await sendFeedback(text, settings, customPrompt);
-    return { success: true, feedback };
+    const { raw, card } = await sendFeedback(text, settings, customPrompt, context);
+    return { success: true, feedback: raw, card };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('get-session-summary', async (event, payload) => {
+  const settings = loadSettings();
+  const customPrompt = loadCustomPrompt();
+  const text = payload?.text || '';
+  const context = payload?.context || null;
+  try {
+    const { raw, card } = await sendSessionSummary(text, settings, customPrompt, context);
+    return { success: true, feedback: raw, card };
   } catch (error) {
     return { success: false, error: error.message };
   }

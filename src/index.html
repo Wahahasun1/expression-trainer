@@ -86,14 +86,21 @@
           <span class="btn-icon-inner">📋</span>
           <span class="btn-label">生成报告</span>
         </button>
+        <button id="btn-replay" class="btn-main btn-replay hidden">
+          <span class="btn-icon-inner">🔊</span>
+          <span class="btn-label">回听</span>
+        </button>
       </div>
     </main>
 
     <!-- 右栏：实时反馈 -->
     <aside class="panel-right">
-      <div class="panel-title">💡 实时反馈</div>
+      <div class="panel-title panel-title-row">
+        <span>💡 实时教练</span>
+        <button id="btn-export-coach" class="btn-sm btn-export-coach hidden" title="导出教练评价">导出</button>
+      </div>
       <div id="feedback-content" class="feedback-content">
-        <!-- 实时反馈内容 -->
+        <div class="feedback-item type-filler">开录后约每 45 字给一张卡片：引用你的原话 → 改写 → 立刻练</div>
       </div>
     </aside>
   </div>

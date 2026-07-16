@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('api', {
   getSettings: () => ipcRenderer.invoke('get-settings'),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   openSettings: () => ipcRenderer.invoke('open-settings'),
+  listOllamaModels: (ollamaUrl) => ipcRenderer.invoke('list-ollama-models', ollamaUrl),
 
   // Prompt编辑器
   openPromptEditor: () => ipcRenderer.invoke('open-prompt-editor'),
@@ -14,7 +15,8 @@ contextBridge.exposeInMainWorld('api', {
 
   // 语音识别 - 使用 Web Audio 方案
   initASR: () => ipcRenderer.invoke('init-asr'),
-  feedAudio: (samples) => ipcRenderer.invoke('feed-audio', Array.from(samples)),
+  feedAudio: (samples, sampleRate) =>
+    ipcRenderer.invoke('feed-audio', { samples: Array.from(samples), sampleRate }),
   stopASR: () => ipcRenderer.invoke('stop-asr'),
   onASRResult: (callback) => {
     ipcRenderer.on('asr-result', (event, data) => callback(data));
@@ -27,7 +29,10 @@ contextBridge.exposeInMainWorld('api', {
   analyzeText: (text) => ipcRenderer.invoke('analyze-text', text),
 
   // AI反馈
-  getRealtimeFeedback: (text) => ipcRenderer.invoke('get-realtime-feedback', text),
+  getRealtimeFeedback: (text, context) =>
+    ipcRenderer.invoke('get-realtime-feedback', { text, context }),
+  getSessionSummary: (text, context) =>
+    ipcRenderer.invoke('get-session-summary', { text, context }),
   getFinalReport: (data) => ipcRenderer.invoke('get-final-report', data),
 
   // 文件保存

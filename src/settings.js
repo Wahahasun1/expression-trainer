@@ -33,6 +33,24 @@ const PROVIDER_CONFIG = {
   }
 };
 
+/** 判断预设名是否在 Ollama 已装列表中（兼容 :latest 等标签） */
+function isOllamaModelInstalled(preset, installedNames) {
+  if (!preset || !installedNames?.length) return false;
+  const set = new Set(installedNames);
+  if (set.has(preset)) return true;
+  // qwen2.5:7b ↔ qwen2.5:7b:latest 少见，但兼容 name 恰好等于 preset
+  return installedNames.some((name) => {
+    if (name === preset) return true;
+    // mistral:7b 匹配 mistral:7b-instruct 等：要求前缀一致且同主版本族
+    if (name.startsWith(preset + '-') || name.startsWith(preset + '_')) return true;
+    const [pModel, pTag] = preset.split(':');
+    const [nModel, nTag] = name.split(':');
+    if (pModel !== nModel) return false;
+    if (!pTag) return true;
+    return nTag === pTag || nTag === `${pTag}-latest`;
+  });
+}
+
 class SettingsPage {
   constructor() {
     this.providerSelect = document.getElementById('provider');
@@ -51,6 +69,10 @@ class SettingsPage {
     this.groupCustom = document.getElementById('group-custom');
     this.groupCustomModel = document.getElementById('group-custom-model');
 
+    this.ollamaInstalled = [];
+    this.ollamaDetectError = '';
+    this.pendingModel = null;
+
     this.bindEvents();
     this.loadSettings();
   }
@@ -58,6 +80,10 @@ class SettingsPage {
   bindEvents() {
     this.providerSelect.addEventListener('change', () => this.onProviderChange());
     this.btnSave.addEventListener('click', () => this.save());
+    // 改 Ollama 地址后重新检测已装模型
+    this.ollamaUrlInput.addEventListener('change', () => {
+      if (this.providerSelect.value === 'ollama') this.onProviderChange();
+    });
   }
 
   async loadSettings() {
@@ -68,50 +94,118 @@ class SettingsPage {
     this.ollamaUrlInput.value = settings.ollamaUrl || 'http://localhost:11434';
     this.customEndpointInput.value = settings.customEndpoint || '';
     this.customModelInput.value = settings.customModel || '';
+    this.pendingModel = settings.model || null;
 
-    this.onProviderChange();
-
-    // 设置模型（在onProviderChange填充选项后）
-    if (settings.model) {
-      this.modelSelect.value = settings.model;
-    }
+    await this.onProviderChange();
   }
 
-  onProviderChange() {
+  async onProviderChange() {
     const provider = this.providerSelect.value;
     const config = PROVIDER_CONFIG[provider];
 
-    // 显示/隐藏条件字段
     this.groupApikey.classList.toggle('visible', config.needsKey);
     this.groupOllama.classList.toggle('visible', provider === 'ollama');
     this.groupCustom.classList.toggle('visible', provider === 'custom');
     this.groupCustomModel.classList.toggle('visible', provider === 'custom');
 
-    // 更新key提示
     if (config.keyHint) {
       this.apikeyHint.textContent = config.keyHint;
     }
 
-    // 填充模型列表
-    this.modelSelect.innerHTML = '';
-    if (config.models.length > 0) {
-      config.models.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m.value;
-        opt.textContent = m.label;
-        this.modelSelect.appendChild(opt);
-      });
-      this.modelSelect.parentElement.style.display = '';
+    if (provider === 'ollama') {
+      await this.refreshOllamaInstalled();
+    }
+
+    this.fillModelOptions(provider, config);
+  }
+
+  async refreshOllamaInstalled() {
+    const url = this.ollamaUrlInput.value.trim() || 'http://localhost:11434';
+    this.modelHint.textContent = '正在检测本机已安装模型…';
+    const result = await window.api.listOllamaModels(url);
+    if (result.success) {
+      this.ollamaInstalled = result.models || [];
+      this.ollamaDetectError = '';
     } else {
-      this.modelSelect.parentElement.style.display = 'none';
+      this.ollamaInstalled = [];
+      this.ollamaDetectError = result.error || '无法连接 Ollama';
     }
   }
 
+  fillModelOptions(provider, config) {
+    this.modelSelect.innerHTML = '';
+    if (!config.models.length) {
+      this.modelSelect.parentElement.style.display = 'none';
+      this.modelHint.textContent = '';
+      return;
+    }
+
+    this.modelSelect.parentElement.style.display = '';
+    let firstInstalledValue = null;
+
+    config.models.forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.value;
+
+      if (provider === 'ollama') {
+        const installed = isOllamaModelInstalled(m.value, this.ollamaInstalled);
+        opt.textContent = installed
+          ? `${m.label} · 已安装`
+          : `${m.label} · 未安装`;
+        opt.disabled = !installed;
+        if (installed && !firstInstalledValue) firstInstalledValue = m.value;
+      } else {
+        opt.textContent = m.label;
+      }
+
+      this.modelSelect.appendChild(opt);
+    });
+
+    // 恢复用户已选模型；若选的是未安装项，则改落到第一个已安装
+    const want = this.pendingModel;
+    if (provider === 'ollama') {
+      if (want && isOllamaModelInstalled(want, this.ollamaInstalled)) {
+        this.modelSelect.value = want;
+      } else if (firstInstalledValue) {
+        this.modelSelect.value = firstInstalledValue;
+      } else {
+        // 全部未安装：允许显示第一项但保存时拦截
+        this.modelSelect.selectedIndex = 0;
+      }
+
+      if (this.ollamaDetectError) {
+        this.modelHint.textContent = `检测失败：${this.ollamaDetectError}（请确认 ollama serve 已启动）`;
+      } else {
+        const n = this.ollamaInstalled.length;
+        this.modelHint.textContent = n
+          ? `本机检测到 ${n} 个模型；灰色「未安装」不可选`
+          : '本机未检测到任何模型，请先 ollama pull';
+      }
+    } else {
+      if (want) this.modelSelect.value = want;
+      this.modelHint.textContent = '';
+    }
+
+    this.pendingModel = this.modelSelect.value;
+  }
+
   async save() {
+    const provider = this.providerSelect.value;
+    const model = this.modelSelect.value;
+
+    if (provider === 'ollama') {
+      if (!model || this.modelSelect.selectedOptions[0]?.disabled) {
+        this.modelHint.textContent = '请选择已安装的模型，未安装项不可保存';
+        this.modelHint.style.color = '#ff6b6b';
+        return;
+      }
+      this.modelHint.style.color = '';
+    }
+
     const settings = {
-      provider: this.providerSelect.value,
+      provider,
       apiKey: this.apikeyInput.value.trim(),
-      model: this.modelSelect.value,
+      model,
       ollamaUrl: this.ollamaUrlInput.value.trim(),
       customEndpoint: this.customEndpointInput.value.trim(),
       customModel: this.customModelInput.value.trim()
@@ -119,7 +213,6 @@ class SettingsPage {
 
     await window.api.saveSettings(settings);
 
-    // 显示保存成功，然后自动关闭窗口
     this.saveSuccess.classList.add('show');
     setTimeout(() => {
       window.close();

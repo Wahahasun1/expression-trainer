@@ -52,6 +52,22 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
   padding-bottom: 8px;
   border-bottom: 1px solid #222;
 }
+.panel-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.btn-export-coach {
+  flex-shrink: 0;
+  border-color: #4dabf7;
+  color: #b6e0ff;
+}
+.btn-export-coach:hover {
+  border-color: #74c0fc;
+  color: #fff;
+  background: #1c3a52;
+}
 
 .btn-sm {
   padding: 3px 8px;
@@ -122,8 +138,9 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
   flex: 1;
   overflow-y: auto;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: #ccc;
+  padding-right: 2px;
 }
 .feedback-item {
   padding: 8px 0;
@@ -136,6 +153,113 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
 .feedback-item.type-hedge { color: #ffa94d; }
 .feedback-item.type-ai { color: #fff; }
 .feedback-item.type-good { color: #69db7c; }
+
+/* AI 教练卡片：引用 → 为什么 → 改写 → 立刻练 */
+.feedback-card {
+  padding: 10px 10px 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-left: 3px solid #4dabf7;
+}
+.feedback-card.type-good { border-left-color: #69db7c; }
+.feedback-card.type-vague { border-left-color: #ffd43b; }
+.feedback-card.type-hedge { border-left-color: #ffa94d; }
+.feedback-card .fc-type {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: #4dabf7;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.feedback-card.type-good .fc-type { color: #69db7c; }
+.feedback-card.type-vague .fc-type { color: #ffd43b; }
+.feedback-card.type-hedge .fc-type { color: #ffa94d; }
+.feedback-card .fc-quote {
+  color: #eee;
+  font-size: 13px;
+  margin-bottom: 6px;
+  line-height: 1.45;
+}
+.feedback-card .fc-why {
+  color: #999;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.feedback-card .fc-fix,
+.feedback-card .fc-drill {
+  font-size: 12px;
+  color: #ddd;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.feedback-card .fc-fix span,
+.feedback-card .fc-drill span {
+  display: inline-block;
+  min-width: 42px;
+  color: #E5007E;
+  font-size: 11px;
+  margin-right: 4px;
+}
+.feedback-card .fc-drill span { color: #74c0fc; }
+
+.feedback-card.is-summary {
+  border-color: #3d3d3d;
+  border-left-color: #E5007E;
+  background: linear-gradient(180deg, #1a1218 0%, #141414 40%);
+}
+.feedback-card.is-summary .fc-type { color: #E5007E; }
+.feedback-card .fc-divider {
+  height: 1px;
+  background: #2a2a2a;
+  margin: 10px 0 8px;
+}
+.feedback-card .fc-frame,
+.feedback-card .fc-struct,
+.feedback-card .fc-reorg {
+  font-size: 12px;
+  color: #ddd;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.feedback-card .fc-frame span,
+.feedback-card .fc-struct span,
+.feedback-card .fc-reorg span {
+  display: inline-block;
+  min-width: 42px;
+  font-size: 11px;
+  margin-right: 4px;
+  color: #ffa94d;
+}
+.feedback-card .fc-struct span { color: #ffd43b; }
+.feedback-card .fc-reorg span { color: #69db7c; }
+.feedback-card .fc-section-label {
+  font-size: 11px;
+  color: #a78bfa;
+  letter-spacing: 0.5px;
+  margin: 2px 0 6px;
+  font-weight: 600;
+}
+.feedback-card .fc-habit,
+.feedback-card .fc-cause,
+.feedback-card .fc-improve {
+  font-size: 12px;
+  color: #ddd;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.feedback-card .fc-habit span,
+.feedback-card .fc-cause span,
+.feedback-card .fc-improve span {
+  display: inline-block;
+  min-width: 42px;
+  font-size: 11px;
+  margin-right: 4px;
+  color: #a78bfa;
+}
+.feedback-card .fc-cause span { color: #f0a0c0; }
+.feedback-card .fc-improve span { color: #7dd3a0; }
 
 /* ===== 中间主区域 ===== */
 .main-area {
@@ -165,7 +289,8 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
 .subtitle-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 40px 20px;
+  /* 底部多留空：否则最后一行大字会被边框裁切（看起来像少最后一个字） */
+  padding: 20px 40px 56px;
   min-height: 0;
   border: 1.5px solid rgba(229, 0, 126, 0.3);
   border-radius: 12px;
@@ -181,6 +306,7 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding-bottom: 8px;
 }
 .subtitle-line {
   font-size: 26px;
@@ -188,6 +314,9 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
   line-height: 1.7;
   color: #fff;
   word-break: break-word;
+  /* 避免下划线/字形底部被父容器裁切 */
+  overflow: visible;
+  padding-bottom: 2px;
 }
 .subtitle-line.old { color: #666; font-size: 22px; }
 .subtitle-line.hint { color: #444; font-size: 20px; }
@@ -226,6 +355,9 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
 .btn-stop:hover { background: #cc3333; }
 .btn-report { background: #222; color: #fff; border: 1px solid #E5007E; }
 .btn-report:hover { background: #333; }
+.btn-replay { background: #222; color: #fff; border: 1px solid #4dabf7; }
+.btn-replay:hover { background: #333; border-color: #74c0fc; }
+.btn-replay.playing { background: #1c3a52; border-color: #74c0fc; color: #74c0fc; }
 .btn-copy-text { background: #222; color: #fff; border: 1px solid #444; }
 .btn-copy-text:hover { background: #333; border-color: #ffd43b; }
 .btn-save-text { background: #222; color: #fff; border: 1px solid #444; }
@@ -280,15 +412,143 @@ button, input, select, .subtitle-scroll, .feedback-content, .modal-body {
   min-height: 0;
   font-size: 14px;
   line-height: 1.9;
-  color: #ddd;
+  color: #c8c8c8;
 }
-.modal-body h2 { color: #E5007E; margin-top: 20px; margin-bottom: 8px; font-size: 16px; }
-.modal-body h3 { color: #fff; margin-top: 14px; font-size: 14px; }
-.modal-body blockquote { border-left: 3px solid #E5007E; padding-left: 12px; color: #999; margin: 8px 0; }
-.modal-body code { background: #1a1a1a; padding: 2px 6px; border-radius: 4px; color: #E5007E; font-size: 13px; }
+
+/* ===== 报告阅读层次（避免全文同色洋红） ===== */
+.report-toolbar {
+  text-align: right;
+  margin-bottom: 16px;
+}
+.btn-save-report {
+  background: #E5007E;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn-save-report:hover { background: #cc006e; }
+
+.report-content {
+  color: #c8c8c8;
+}
+
+/* 开场问候 */
+.report-lead {
+  color: #f5a3cf;
+  font-size: 15px;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+/* 一级章节：总评 / 亮点 / 逐句编辑… */
+.report-h2 {
+  color: #E5007E;
+  font-size: 17px;
+  font-weight: 650;
+  margin: 28px 0 10px;
+  letter-spacing: 0.3px;
+}
+.report-h2:first-child { margin-top: 8px; }
+.report-h2-fanwen {
+  color: #69db7c;
+}
+
+/* 二级小标题 */
+.report-h3 {
+  color: #74c0fc;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+
+/* 正文 */
+.report-p {
+  color: #c8c8c8;
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+/* 加粗：关键结论，不用洋红铺满 */
+.report-content strong {
+  color: #fff;
+  font-weight: 650;
+}
+
+/* 分数 */
+.report-score {
+  color: #ffd43b;
+  font-weight: 700;
+  font-size: 1.05em;
+}
+
+/* 原文引用「…」 */
+.report-quote {
+  color: #a5d8ff;
+}
+
+.report-content code {
+  background: #1a1a1a;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #ffa8cc;
+  font-size: 13px;
+}
+
+.report-bq {
+  border-left: 3px solid #4dabf7;
+  padding: 8px 12px;
+  margin: 10px 0;
+  background: #161a20;
+  border-radius: 0 8px 8px 0;
+  color: #9aa4b2;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.report-bq strong { color: #e9ecef; }
+
+.report-ul, .report-ol {
+  margin: 6px 0 12px 0;
+  padding-left: 1.4em;
+  color: #bdbdbd;
+}
+.report-ul li, .report-ol li {
+  margin: 4px 0;
+}
+.report-ul li::marker { color: #E5007E; }
+.report-ol li::marker { color: #74c0fc; }
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 16px;
+  font-size: 13px;
+}
+.report-table th {
+  background: #1a1a1a;
+  color: #ffd43b;
+  border: 1px solid #333;
+  padding: 6px 10px;
+  text-align: left;
+}
+.report-table td {
+  border: 1px solid #333;
+  padding: 6px 10px;
+  color: #ccc;
+}
+
+/* 兼容旧选择器（粘贴弹窗等仍用 modal-body 子元素） */
+.modal-body > h2 { color: #E5007E; margin-top: 20px; margin-bottom: 8px; font-size: 16px; }
+.modal-body > h3 { color: #74c0fc; margin-top: 14px; font-size: 14px; }
+.modal-body > blockquote { border-left: 3px solid #4dabf7; padding-left: 12px; color: #999; margin: 8px 0; }
+.modal-body > code { background: #1a1a1a; padding: 2px 6px; border-radius: 4px; color: #ffa8cc; font-size: 13px; }
 .modal-body table { width: 100%; border-collapse: collapse; margin: 8px 0; }
 .modal-body th, .modal-body td { border: 1px solid #333; padding: 6px 10px; text-align: left; font-size: 13px; }
-.modal-body th { background: #1a1a1a; color: #E5007E; }
+.modal-body th { background: #1a1a1a; color: #ffd43b; }
 
 /* 滚动条 */
 ::-webkit-scrollbar { width: 5px; }
